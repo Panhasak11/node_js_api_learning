@@ -6,7 +6,7 @@ const {getAllUsers, createUser, getById, updateUser, deleteUser} = require('../c
 router.get('/all-user', getAllUsers);
 router.get('/:id', getById);
 router.post('/create', createUser);
-router.put('/update/:id', updateUser);
+router.put('/update', updateUser);
 router.delete('/delete/:id', deleteUser);
 
 module.exports = router;

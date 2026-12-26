@@ -1,5 +1,7 @@
 
 const prisma = require('../lib/prisma');
+const {createUserDto, userRespone, updateUserDto} = require('../models/UserModel');
+const ApiResponse = require('../utils/ApiResponse');
 
 const getAllUsers = async (req, res) => {
     const users = await prisma.user.findMany();
@@ -7,16 +9,10 @@ const getAllUsers = async (req, res) => {
 };
 
 const createUser = async(req, res) => {
-    const {name, email, password, roleId} = req.body;
-    const user = await prisma.user.create({
-        data:{
-            name,
-            roleId,
-            email,
-            password
-        },
-    });
-    res.status(201).json(user);
+    const data = createUserDto.parse(req.body);
+    const user = await prisma.user.create({data});
+
+    return ApiResponse.sendSuccess(res, userRespone, user, 'User created successfully', 201 );
 }
 
 const getById = async (req, res) =>{
@@ -24,36 +20,35 @@ const getById = async (req, res) =>{
     const user = await prisma.user.findUnique({
         where: {id: parseInt(id)},
     });
-    res.status(200).json(user);
+    // throw error if user not found 
+    if(!user) throw new AppError('User not found', 404);
+
+    return ApiResponse.sendSuccess(res, userRespone, user, 200)
 };
 
 const updateUser = async (req, res) => {
-    const {id} = req.params;
-    const {name, email, password, roleId} = req.body;
-    const findUser = await prisma.user.findUnique({ where: {id: parseInt(id)} });
+
+    const data = updateUserDto.parse(req.body);
+
+    const findUser = await prisma.user.findUnique({ where: {id: parseInt(data.id)} });
     if(!findUser){
-        return res.status(404).json({message: "User not found"});
+        return sendError(res, 404, "User not forund");
     }
     const user = await prisma.user.update({
-        where: {id: parseInt(id)},
-        data:{
-            name,
-            email,
-            password,
-            roleId
-        }
+        where: {id: parseInt(data.id)},
+        data: data,
     })
-    res.status(200).json(user);
+    return ApiResponse.sendSuccess(res, userRespone, user, 'Updated Successfully');
 };
 
 const deleteUser = async (req, res) => {
     const {id} = req.params;
     findUser = await prisma.user.findUnique({ where: {id: parseInt(id)} });
     if(!findUser){
-        return res.status(404).json({message: "User not found"});
+        return ApiResponse.sendError(res, "User not forund", 404);
     }
     await prisma.user.delete({ where: {id: parseInt(id)} });
-    res.status(204).send();
+    return ApiResponse.sendSuccess(res,'Deleted Successfully');
 
 }
 
